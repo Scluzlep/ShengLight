@@ -18,7 +18,7 @@ jobs:
         run: |
           set -euo pipefail
           file=ShengLight-1.3.zip
-          gh api "repos/$GH_REPO/contents/dist/$file?ref=$TARGET" -H 'Accept: application/vnd.github.raw+json' > "$file"
+          gh api "repos/$GH_REPO/contents/dist/$file?ref=$TARGET" --jq '.content' | base64 --decode > "$file"
           echo "fab6f6c7bdc485f9284fd83662ec22528f46f8c9d26bcd278d427b2f3e0228f0  $file" | sha256sum -c -
           unzip -t "$file"
           cat > notes.md <<'EOF'
