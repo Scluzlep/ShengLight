@@ -1,0 +1,41 @@
+name: Publish ShengLight 1.3
+on:
+  push:
+    branches: [release/shenglight-1.3]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: Scluzlep/ShengLight
+      TARGET: 36377a448c9a9de6ff1c76207ef01d9c5aa44f7d
+    steps:
+      - name: Verify package and publish v1.3
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=ShengLight-1.3.zip
+          gh api "repos/$GH_REPO/contents/dist/$file?ref=$TARGET" -H 'Accept: application/vnd.github.raw+json' > "$file"
+          echo "fab6f6c7bdc485f9284fd83662ec22528f46f8c9d26bcd278d427b2f3e0228f0  $file" | sha256sum -c -
+          unzip -t "$file"
+          cat > notes.md <<'EOF'
+          适用于运行 UniXNU macOS 的小米平板 6S Pro 12.4（sheng）原装 Pogo 键盘。
+
+          ### 1.3 更新
+          - 菜单栏新增「调光曲线…」，可调整四档背光亮度和三个环境光分界点。
+          - 默认在 0–10 lx（不含 10 lx）使用 100% 背光，其余三档为 45%、20%、0%。
+          - 自动保存曲线，支持恢复默认。保留手动滑块、快捷键和环境光诊断。
+
+          ### 安装与更新
+          下载下方 **ShengLight-1.3.zip**，解压后双击 `Install.command`。需要 Xcode Command Line Tools 和管理员权限。脚本在本机编译应用，配置键盘背光专用 sudoers 规则和登录项。可直接覆盖更新，卸载请运行 `Uninstall.command`。
+
+          已通过调光逻辑测试。新版曲线窗口尚未在真机验证。许可 MITNC-1.0。
+          EOF
+          gh release create v1.3 "$file" --target "$TARGET" --title 'ShengLight 1.3' --notes-file notes.md
+          mkdir check
+          gh release download v1.3 --pattern "$file" --dir check
+          cmp "$file" "check/$file"
+          gh release view v1.3 --json url,isDraft,isPrerelease,assets
